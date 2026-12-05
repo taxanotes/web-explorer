@@ -76,7 +76,7 @@ content:
     third_party_settings: {  }
   field_guid:
     type: string_textfield
-    weight: 1
+    weight: 60
     region: content
     settings:
       size: 60
@@ -84,7 +84,7 @@ content:
     third_party_settings: {  }
   field_legacy_tid:
     type: number
-    weight: 2
+    weight: 62
     region: content
     settings:
       placeholder: ''
@@ -107,7 +107,7 @@ content:
     third_party_settings: {  }
   field_parent_guid:
     type: string_textfield
-    weight: 3
+    weight: 61
     region: content
     settings:
       size: 60
@@ -125,7 +125,7 @@ content:
     third_party_settings: {  }
   field_parent_term_name:
     type: string_textfield
-    weight: 5
+    weight: 63
     region: content
     settings:
       size: 60

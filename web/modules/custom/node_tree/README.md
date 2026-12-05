@@ -28,6 +28,14 @@ where each node names its parent.
   › the node, replacing the path-based breadcrumb; and the same on the
   pages of nodes of other types that point at a tree node (a "describes"
   field, such as a species page's taxon).
+- **Identifiers kept on save**: a tree node saved without an identifier
+  (when the identifier is a field of its own rather than the uuid) gets its
+  uuid, and the parent identifier field, when one is configured, follows
+  the parent reference: set to the new parent's identifier when the
+  reference changes, cleared when the node is made a root, filled when it
+  is empty. A parent identifier written with no reference, or with another
+  value than the reference's, is left as it is, so an import can write
+  identifiers first and link the references afterwards.
 - **Drush commands**: `node_tree:link-parents` fills the parent reference
   of every node from a parent identifier field (after an import that
   carries identifiers but no references); `node_tree:status` shows the
@@ -130,8 +138,10 @@ identifier matches nothing are listed. Unpublished nodes take part.
 
 `tests/src/Functional/NodeTreeTest.php` covers the tree page, the JSON
 endpoints, the block, the breadcrumb, parent linking, the settings form
-and the status report, on a "folder" node type it creates itself. It is a
-core browser test, so it needs `SIMPLETEST_BASE_URL`, `SIMPLETEST_DB` and
+and the status report, on a "folder" node type it creates itself;
+`tests/src/Kernel/NodeTreeSaveTest.php` covers what a save does to the
+identifier and the parent identifier. The first is a core browser test,
+so it needs `SIMPLETEST_BASE_URL`, `SIMPLETEST_DB` and
 a database it may install into (see core's `core/tests/README.md`). In a
 ddev project, with a `test` database created in the db container once
 (`ddev mysql -e 'CREATE DATABASE test'`):

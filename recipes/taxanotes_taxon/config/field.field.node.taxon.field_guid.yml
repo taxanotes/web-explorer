@@ -9,8 +9,8 @@ field_name: field_guid
 entity_type: node
 bundle: taxon
 label: GUID
-description: 'Globally unique identifier of the taxon (Scratchpads Feeds GUID; a CoL LSID or a UUID). Never changes; all imports key on it.'
-required: true
+description: 'Globally unique identifier of the taxon. Leave it empty when adding a taxon on the site: it is filled in with a UUID when you save. If the taxon already has an identifier (a Scratchpads GUID, a Catalogue of Life LSID), paste that instead. It never changes afterwards; every import keys on it.'
+required: false
 translatable: false
 default_value: {  }
 default_value_callback: ''

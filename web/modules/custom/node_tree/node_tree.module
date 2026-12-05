@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Url;
+use Drupal\node\NodeInterface;
 use Drupal\node_tree\NodeTree;
 
 /**
@@ -36,6 +37,16 @@ function node_tree_theme(array $existing, string $type, string $theme, string $p
       'template' => 'node-tree-content-block',
     ],
   ];
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_presave() for node entities.
+ *
+ * A tree node saved without an identifier gets its uuid, and its parent
+ * identifier follows its parent reference (see NodeTree::prepareSave()).
+ */
+function node_tree_node_presave(NodeInterface $node): void {
+  \Drupal::service(NodeTree::class)->prepareSave($node);
 }
 
 /**

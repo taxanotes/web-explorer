@@ -63,6 +63,7 @@ final class SheetImportTest extends KernelTestBase implements MigrateMessageInte
     'custom_field',
     'migrate',
     'taxanotes_import',
+    'node_tree',
   ];
 
   /**
@@ -84,6 +85,18 @@ final class SheetImportTest extends KernelTestBase implements MigrateMessageInte
     $this->installConfig(['node', 'filter']);
     User::create(['uid' => 1, 'name' => 'admin', 'status' => 1])->save();
     $this->installTaxonType();
+    // The tree keeps the GUIDs of taxa saved on the site: field_guid filled
+    // from the uuid when empty, field_parent_guid following the parent
+    // reference (node_tree, as the taxon recipe configures it). The passes
+    // below must agree with it: the sheet's parent GUIDs survive the first
+    // pass, the link pass confirms them.
+    $this->installConfig(['node_tree']);
+    $this->config('node_tree.settings')
+      ->set('bundles', ['taxon'])
+      ->set('parent_field', 'field_parent_taxon_reference')
+      ->set('id_field', 'field_guid')
+      ->set('parent_id_field', 'field_parent_guid')
+      ->save();
   }
 
   /**
@@ -211,25 +224,30 @@ final class SheetImportTest extends KernelTestBase implements MigrateMessageInte
     $this->assertStringContainsString('row 10 (Andrena (Melandrena)): the GUID cell "Andrena (Melandrena)" is not a GUID (neither md5 nor uuid), treated as missing; imported as derived GUID ' . SheetRows::derivedId('Andrena (Melandrena)|22222222222222222222222222222222'), implode("\n", $messages));
 
     // Edits made on the site between the runs: Trigonella re-parented by hand
-    // (a revision of its own), Anthrena unpublished (in place).
+    // (a revision of its own; node_tree moves its parent GUID along with the
+    // reference, as it does for an editor on the site), Anthrena unpublished
+    // (in place).
     $trigonella->set('field_parent_taxon_reference', ['target_id' => $apoidea->id()]);
     $trigonella->setNewRevision(TRUE);
     $trigonella->setRevisionLogMessage('moved by hand');
     $trigonella->save();
+    $this->assertSame('11111111111111111111111111111111', $this->nodesByTitle()['Trigonella']->get('field_parent_guid')->value);
     $anthrena->setUnpublished()->save();
 
     // Second run: one cell changed. That node gets a new revision, the
-    // re-parented one too (the link pass restores the sheet's parent on a
-    // revision that is real history); nothing else changes, the derived ids
-    // are the same, so no node is created twice, and the unpublished taxon
-    // stays unpublished.
+    // re-parented one too (its parent GUID differs from the sheet's, so the
+    // first pass writes the sheet's back, on a new revision since the
+    // current one is real history; the link pass then restores the sheet's
+    // parent reference in that revision); nothing else changes, the derived
+    // ids are the same, so no node is created twice, and the unpublished
+    // taxon stays unpublished.
     $nodes = $this->nodesByTitle();
     $revisions_before = $this->revisionCounts();
     $changed_before = array_map(static fn(NodeInterface $n) => $n->getChangedTime(), $nodes);
     sleep(1);
     file_put_contents($path, str_replace('Warncke, 1968', 'Warncke, 1968a', file_get_contents($fixture)));
     $counts = $this->import($path, TRUE);
-    $this->assertSame(['created' => 0, 'updated' => 1, 'unchanged' => 8], $counts['taxanotes_sheet_taxon']);
+    $this->assertSame(['created' => 0, 'updated' => 2, 'unchanged' => 7], $counts['taxanotes_sheet_taxon']);
     $this->assertSame(['created' => 0, 'updated' => 1, 'unchanged' => 8], $counts['taxanotes_sheet_taxon_link']);
 
     $nodes = $this->nodesByTitle();
@@ -239,6 +257,7 @@ final class SheetImportTest extends KernelTestBase implements MigrateMessageInte
     $this->assertSame('Imported from sheet sheet.csv row 4', $ulandrena->getRevisionLogMessage());
     $trigonella = $nodes['Trigonella'];
     $this->assertSame($nodes['Andrena']->id(), $trigonella->get('field_parent_taxon_reference')->target_id);
+    $this->assertSame('22222222222222222222222222222222', $trigonella->get('field_parent_guid')->value);
     $this->assertSame('Imported from sheet sheet.csv row 6', $trigonella->getRevisionLogMessage());
     $this->assertFalse($nodes['Anthrena']->isPublished());
     $this->assertSame($placeholder . '11111111111111111111111111111111', $nodes['Apoidea']->getRevisionLogMessage());

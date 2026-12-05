@@ -203,6 +203,75 @@ final class NodeTree {
   }
 
   /**
+   * Keeps a tree node's identifiers in step when it is saved.
+   *
+   * Called from hook_node_presave(). Two things, for tree nodes only:
+   * - a node saved without an identifier (id_field other than uuid, and
+   *   empty) gets its uuid, so a node made by hand on the site is
+   *   addressable in URLs and JSON and can be a parent;
+   * - the parent identifier (parent_id_field, the denormalised copy of the
+   *   parent's identifier the children lookup filters on) follows the
+   *   parent reference: when the reference changes it becomes the new
+   *   parent's identifier, or is cleared when the node is made a root; when
+   *   it is empty while the reference is set, it is filled from it.
+   *
+   * A parent identifier set with no reference, or set to another value
+   * than the reference's, is left alone: an import writes the identifier
+   * first and links the reference from it afterwards (a second pass, or
+   * node_tree:link-parents), and that value may be the only record of a
+   * parent not on the site yet. Clearing happens only when the identifier
+   * was the old parent's, i.e. the node was consistent before its parent
+   * was removed.
+   */
+  public function prepareSave(NodeInterface $node): void {
+    if (!$this->isTreeNode($node)) {
+      return;
+    }
+    $id_field = $this->idField();
+    if ($id_field !== 'uuid' && trim($this->idOf($node)) === '') {
+      $node->set($id_field, $node->uuid());
+    }
+    $parent_id_field = $this->parentIdField();
+    if ($parent_id_field === '' || !$node->hasField($parent_id_field)) {
+      return;
+    }
+    $parent = $this->parentOf($node);
+    $current = trim((string) $node->get($parent_id_field)->getString());
+    $original = $node->isNew() ? NULL : $this->originalOf($node);
+    if ($original) {
+      $parent_field = $this->parentField();
+      $new_target = (string) $node->get($parent_field)->target_id;
+      $old_target = (string) $original->get($parent_field)->target_id;
+      if ($new_target !== $old_target) {
+        if ($parent) {
+          $node->set($parent_id_field, $this->idOf($parent));
+        }
+        else {
+          $old_parent = $this->parentOf($original);
+          if ($current !== '' && $old_parent && $current === $this->idOf($old_parent)) {
+            $node->set($parent_id_field, NULL);
+          }
+        }
+        return;
+      }
+    }
+    if ($current === '' && $parent) {
+      $node->set($parent_id_field, $this->idOf($parent));
+    }
+  }
+
+  /**
+   * The node as it was loaded, before the changes being saved.
+   *
+   * Drupal 11.2 added getOriginal(); before it the original is a public
+   * property, which 11.2 deprecates.
+   */
+  private function originalOf(NodeInterface $node): ?NodeInterface {
+    $original = method_exists($node, 'getOriginal') ? $node->getOriginal() : ($node->original ?? NULL);
+    return $original instanceof NodeInterface ? $original : NULL;
+  }
+
+  /**
    * The lineage of a tree node: the root first, the node itself last.
    *
    * Cycle-safe: a node met twice ends the walk.

@@ -9,7 +9,7 @@ field_name: field_parent_guid
 entity_type: node
 bundle: taxon
 label: 'Parent GUID'
-description: 'GUID of the parent taxon (denormalised; drives re-import, export and the tree API).'
+description: 'GUID of the parent taxon, kept in step with the Parent field when you save (the tree lists children by it); leave it alone. Imports and exports carry it.'
 required: false
 translatable: false
 default_value: {  }
