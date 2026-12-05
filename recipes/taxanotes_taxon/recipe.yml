@@ -98,8 +98,28 @@ config:
     field.field.node.taxon.field_synonymy_by:
       setProperties:
         label: Synonymy
+    # A taxon added on the site gets its GUID (node_tree fills the id field
+    # with the node's uuid on save) and its parent GUID (from the Parent
+    # field), so neither is asked of the editor; an instance built when the
+    # GUID was required gets it optional here, with the descriptions that
+    # say so. The identifier widgets sit at the end of the form (below).
+    field.field.node.taxon.field_guid:
+      setProperties:
+        required: false
+        description: 'Globally unique identifier of the taxon. Leave it empty when adding a taxon on the site: it is filled in with a UUID when you save. If the taxon already has an identifier (a Scratchpads GUID, a Catalogue of Life LSID), paste that instead. It never changes afterwards; every import keys on it.'
+    field.field.node.taxon.field_parent_guid:
+      setProperties:
+        description: 'GUID of the parent taxon, kept in step with the Parent field when you save (the tree lists children by it); leave it alone. Imports and exports carry it.'
     core.entity_form_display.node.taxon.default:
       setComponents:
+        - name: field_guid
+          options: { type: string_textfield, weight: 60, region: content, settings: { size: 60, placeholder: '' }, third_party_settings: {  } }
+        - name: field_parent_guid
+          options: { type: string_textfield, weight: 61, region: content, settings: { size: 60, placeholder: '' }, third_party_settings: {  } }
+        - name: field_legacy_tid
+          options: { type: number, weight: 62, region: content, settings: { placeholder: '' }, third_party_settings: {  } }
+        - name: field_parent_term_name
+          options: { type: string_textfield, weight: 63, region: content, settings: { size: 60, placeholder: '' }, third_party_settings: {  } }
         - name: field_unit_names
           options: { type: custom_stacked, weight: 7, region: content, settings: { wrapper: div, label_value: '', label_limit: 60, label_prefix: Unit, auto_collapse: false, open: true, fields: { indicator: { type: text, weight: 0, size: 10, placeholder: '', maxlength: 32, maxlength_js: false }, name: { type: text, weight: 1, size: 40, placeholder: '', maxlength: 255, maxlength_js: false } } }, third_party_settings: {  } }
         - name: field_type_material
